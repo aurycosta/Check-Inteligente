@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Inteligente</title>
+    <style>
+        /* Paleta de Cores baseada nas bandeiras */
+        :root {
+            --cor-delmoro: #4CAF50; /* Verde */
+            --cor-delnorte: #1976D2; /* Azul */
+            --cor-aurora: #FF9800; /* Laranja */
+            --cor-fundo: #f4f7f6;
+            --cor-texto: #333;
+            --status-red: #ffcdd2;
+            --status-orange: #ffe0b2;
+            --status-green: #c8e6c9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--cor-fundo); color: var(--cor-texto); }
+
+        /* Header e Logo */
+        header {
+            background-color: #fff;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-bottom: 4px solid var(--cor-delmoro);
+        }
+        header img { height: 50px; }
+        .header-title { display: flex; align-items: center; gap: 15px; }
+        .user-info { font-weight: bold; color: var(--cor-delnorte); display: flex; align-items: center; gap: 15px; }
+        .btn-logout { background: #f44336; color: white; border: none; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; width: auto; }
+        .btn-logout:hover { background: #d32f2f; }
+
+        /* Telas */
+        .screen { display: none; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .active-screen { display: block; }
+
+        /* Login */
+        #login-screen { text-align: center; margin-top: 100px; }
+        .login-box {
+            background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: inline-block; border-top: 4px solid var(--cor-aurora); width: 100%; max-width: 400px;
+        }
+        input, select, button { padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 4px; width: 100%; }
+        button { background-color: var(--cor-delnorte); color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #1565C0; }
+        button.btn-green { background-color: var(--cor-delmoro); }
+        button.btn-orange { background-color: var(--cor-aurora); }
+        .btn-edit { background: #607d8b; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; float: right; width: auto; }
+
+        /* Dashboard */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        @media (max-width: 768px) { .dashboard-grid { grid-template-columns: 1fr; } }
+        
+        .card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        .card h3 { border-bottom: 2px solid var(--cor-fundo); padding-bottom: 5px; margin-bottom: 10px; }
+        
+        /* Buscas / Lupa */
+        .search-bar { background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>') no-repeat 10px center; padding-left: 35px; margin-bottom: 10px; }
+
+        /* Tarefas e Anotações */
+        .task-item { border: 1px solid #ddd; padding: 10px; border-radius: 4px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; border-left: 4px solid var(--cor-delnorte); }
+        .task-item:hover { background-color: #f9f9f9; }
+        
+        .annotation { padding: 10px; margin-bottom: 8px; border-radius: 4px; border: 1px solid #ddd; position: relative; }
+        .status-red { background-color: var(--status-red); border-left: 4px solid #f44336; }
+        .status-orange { background-color: var(--status-orange); border-left: 4px solid #ff9800; }
+        .status-green { background-color: var(--status-green); border-left: 4px solid #4CAF50; }
+        
+        .feedback-box { background: #fff3cd; color: #856404; padding: 8px; border-left: 4px solid #ffc107; margin-top: 8px; font-size: 13px; border-radius: 3px; }
+
+        .controls { display: flex; gap: 5px; margin-top: 10px; }
+        .controls button { font-size: 12px; padding: 5px; width: auto; flex: 1; }
+        
+        .hidden { display: none; }
+        .badge { background: var(--cor-aurora); color: white; padding: 2px 6px; border-radius: 10px; font-size: 11px; }
+        .task-badge { background: var(--cor-delnorte); color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-bottom: 5px; display: inline-block; }
+
+        /* Checklist de usuários no form */
+        .user-checklist { max-height: 120px; overflow-y: auto; border: 1px solid #ccc; padding: 5px; text-align: left; background: #fafafa; border-radius: 4px; }
+        .user-checklist label { display: block; font-weight: normal; padding: 3px 0; border-bottom: 1px solid #eee; }
+        .user-checklist label:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <img src="logo.jpg" alt="Logo Grupo">
+            <h2>Check Inteligente</h2>
+        </div>
+        <div class="user-info" id="user-display">
+            <span>Não logado</span>
+        </div>
+    </header>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen" class="screen active-screen">
+        <div class="login-box">
+            <h3>Acesso ao Sistema</h3>
+            <p style="font-size: 12px; margin-bottom: 15px; color: #666;">(Digite 'au.costa' para acesso Administrador)</p>
+            <input type="text" id="username-input" placeholder="Digite seu usuário (ex: joao.silva)">
+            <button onclick="login()">Entrar</button>
+        </div>
+    </div>
+
+    <!-- TELA PRINCIPAL -->
+    <div id="app-screen" class="screen">
+        <div class="dashboard-grid">
+            
+            <!-- Coluna Esquerda: Ações e Listas -->
+            <div>
+                <!-- Painel Admin: Criar Tarefa -->
+                <div id="admin-panel" class="card hidden">
+                    <h3 style="color: var(--cor-delmoro);">Painel Admin - Nova Tarefa</h3>
+                    <input type="text" id="new-task-title" placeholder="Nome da Tarefa (ex: APP Alterações)">
+                    <p style="font-size: 13px; margin-top: 5px; margin-bottom: 5px;">Atribuir para:</p>
+                    <input type="text" id="user-search" class="search-bar" placeholder="Buscar usuário..." onkeyup="filterUsers()">
+                    <div id="user-selection" class="user-checklist">
+                        <!-- Carregado via JS -->
+                    </div>
+                    <button class="btn-green" onclick="createTask()">Criar Tarefa</button>
+                </div>
+
+                <!-- Painel Admin: Aprovações Pendentes -->
+                <div id="approval-panel" class="card hidden">
+                    <h3 style="color: var(--cor-aurora);">Aprovações Pendentes</h3>
+                    <div id="approval-list">Nenhuma aprovação pendente.</div>
+                </div>
+
+                <!-- Lista de Tarefas do Usuário -->
+                <div class="card">
+                    <h3 style="color: var(--cor-delnorte);">Minhas Tarefas</h3>
+                    <input type="text" id="task-search" class="search-bar" placeholder="Buscar tarefa..." onkeyup="filterTasks()">
+                    <div id="task-list">Carregando tarefas...</div>
+                </div>
+            </div>
+
+            <!-- Coluna Direita: Detalhes da Tarefa -->
+            <div class="card" id="task-details-card">
+                <h3 id="current-task-title">Selecione uma tarefa</h3>
+                <div id="task-content" class="hidden">
+                    <div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eee;">
+                        <h4>Adicionar Melhoria / Anotação</h4>
+                        <input type="text" id="new-annotation-text" placeholder="Ex: dados igual do relatório sistema">
+                        <input type="text" id="new-annotation-detail" placeholder="Detalhes (opcional)">
+                        <button onclick="addAnnotation()">Adicionar</button>
+                    </div>
+                    <h4>Anotações da Tarefa</h4>
+                    <div id="annotations-list"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- FIREBASE SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+        import { getDatabase, ref, set, push, onValue, update, get } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDMgocHaQtH07v-aQc4tC4JcV3jNxY3tX0",
+            authDomain: "controle-armarios-14351.firebaseapp.com",
+            databaseURL: "https://controle-armarios-14351-default-rtdb.firebaseio.com",
+            projectId: "controle-armarios-14351",
+            storageBucket: "controle-armarios-14351.firebasestorage.app",
+            messagingSenderId: "171871598145",
+            appId: "1:171871598145:web:5108499c3d6e70ad7838c0"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const ROOT = 'check_inteligente';
+
+        let currentUser = null;
+        let currentTaskId = null;
+        let allUsers = {};
+        let allTasksGlob = {}; // Para buscar os nomes das tarefas globais
+        let allAnnotationsGlob = {}; // Para facilitar a edição
+
+        // Filtro de Usuários (Lupa)
+        window.filterUsers = function() {
+            let filter = document.getElementById('user-search').value.toLowerCase();
+            let labels = document.getElementById('user-selection').getElementsByTagName('label');
+            for (let i = 0; i < labels.length; i++) {
+                let txtValue = labels[i].textContent || labels[i].innerText;
+                labels[i].style.display = txtValue.toLowerCase().indexOf(filter) > -1 ? "" : "none";
+            }
+        }
+
+        // Filtro de Tarefas (Lupa)
+        window.filterTasks = function() {
+            let filter = document.getElementById('task-search').value.toLowerCase();
+            let items = document.getElementById('task-list').getElementsByClassName('task-item');
+            for (let i = 0; i < items.length; i++) {
+                let title = items[i].getElementsByTagName('strong')[0].innerText;
+                items[i].style.display = title.toLowerCase().indexOf(filter) > -1 ? "" : "none";
+            }
+        }
+
+        // Função de Logout
+        window.logout = function() {
+            currentUser = null;
+            document.getElementById('app-screen').classList.remove('active-screen');
+            document.getElementById('login-screen').classList.add('active-screen');
+            document.getElementById('username-input').value = '';
+            document.getElementById('user-display').innerHTML = '<span>Não logado</span>';
+            document.getElementById('admin-panel').classList.add('hidden');
+            document.getElementById('approval-panel').classList.add('hidden');
+            document.getElementById('task-content').classList.add('hidden');
+            document.getElementById('current-task-title').innerText = 'Selecione uma tarefa';
+            document.getElementById('task-search').value = '';
+        }
+
+        window.login = async function() {
+            let inputUsername = document.getElementById('username-input').value.trim().toLowerCase();
+            if(!inputUsername) return alert("Digite um usuário!");
+
+            const dbKey = inputUsername.replace(/[.#$\[\]]/g, '_');
+            const userRef = ref(db, `${ROOT}/users/${dbKey}`);
+            const snapshot = await get(userRef);
+            
+            let role = (inputUsername === 'au.costa' || dbKey === 'au_costa') ? 'admin' : 'user';
+            
+            if (!snapshot.exists()) {
+                await set(userRef, { displayName: inputUsername, role: role });
+            } else {
+                role = snapshot.val().role;
+            }
+
+            currentUser = { dbKey: dbKey, displayName: inputUsername, role: role };
+            document.getElementById('user-display').innerHTML = `
+                <span>Olá, ${inputUsername} (${role})</span>
+                <button onclick="logout()" class="btn-logout">Trocar Usuário</button>
+            `;
+            
+            document.getElementById('login-screen').classList.remove('active-screen');
+            document.getElementById('app-screen').classList.add('active-screen');
+
+            initApp();
+        };
+
+        function initApp() {
+            if(currentUser.role === 'admin') {
+                document.getElementById('admin-panel').classList.remove('hidden');
+                document.getElementById('approval-panel').classList.remove('hidden');
+            }
+
+            onValue(ref(db, `${ROOT}/users`), (snapshot) => {
+                allUsers = snapshot.val() || {};
+                renderUserSelection();
+            });
+
+            onValue(ref(db, `${ROOT}/tasks`), (snapshot) => {
+                allTasksGlob = snapshot.val() || {};
+                renderTasks(allTasksGlob);
+                // Força re-render das aprovações para garantir os nomes atualizados
+                if(currentUser.role === 'admin') renderApprovals(allAnnotationsGlob);
+            });
+
+            onValue(ref(db, `${ROOT}/annotations`), (snapshot) => {
+                allAnnotationsGlob = snapshot.val() || {};
+                
+                // Atualiza a tela de detalhes se uma tarefa estiver aberta
+                if (currentTaskId) {
+                    const taskAnnotations = {};
+                    for(let annId in allAnnotationsGlob) {
+                        if(allAnnotationsGlob[annId].taskId === currentTaskId) {
+                            taskAnnotations[annId] = allAnnotationsGlob[annId];
+                        }
+                    }
+                    renderAnnotations(taskAnnotations);
+                }
+
+                // Atualiza o painel de aprovações
+                if(currentUser.role === 'admin') {
+                    renderApprovals(allAnnotationsGlob);
+                }
+            });
+        }
+
+        function renderUserSelection() {
+            const container = document.getElementById('user-selection');
+            container.innerHTML = '';
+            for (let key in allUsers) {
+                if(key !== currentUser.dbKey) {
+                    const displayName = allUsers[key].displayName || key;
+                    container.innerHTML += `<label><input type="checkbox" value="${key}" class="user-check"> ${displayName}</label>`;
+                }
+            }
+        }
+
+        window.createTask = async function() {
+            const title = document.getElementById('new-task-title').value;
+            if(!title) return alert("Digite o nome da tarefa!");
+
+            const checkboxes = document.querySelectorAll('.user-check:checked');
+            let assignedTo = {};
+            checkboxes.forEach(cb => assignedTo[cb.value] = true);
+            assignedTo[currentUser.dbKey] = true; 
+
+            const newTaskRef = push(ref(db, `${ROOT}/tasks`));
+            await set(newTaskRef, {
+                title: title,
+                createdBy: currentUser.displayName,
+                assignedTo: assignedTo,
+                createdAt: new Date().toISOString()
+            });
+
+            document.getElementById('new-task-title').value = '';
+            // Desmarca todos
+            checkboxes.forEach(cb => cb.checked = false);
+            alert("Tarefa criada com sucesso!");
+        }
+
+        function renderTasks(tasks) {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+            
+            for(let id in tasks) {
+                const task = tasks[id];
+                if(currentUser.role === 'admin' || (task.assignedTo && task.assignedTo[currentUser.dbKey])) {
+                    list.innerHTML += `
+                        <div class="task-item" onclick="openTask('${id}', '${task.title}')">
+                            <strong>${task.title}</strong>
+                            <div style="font-size: 11px; color: #666;">Por: ${task.createdBy}</div>
+                        </div>
+                    `;
+                }
+            }
+            if(list.innerHTML === '') list.innerHTML = '<p>Nenhuma tarefa disponível.</p>';
+            filterTasks(); // Reaplica o filtro caso a pessoa esteja digitando algo
+        }
+
+        window.openTask = function(id, title) {
+            currentTaskId = id;
+            document.getElementById('current-task-title').innerText = title;
+            document.getElementById('task-content').classList.remove('hidden');
+
+            const taskAnnotations = {};
+            for(let annId in allAnnotationsGlob) {
+                if(allAnnotationsGlob[annId].taskId === id) {
+                    taskAnnotations[annId] = allAnnotationsGlob[annId];
+                }
+            }
+            renderAnnotations(taskAnnotations);
+        }
+
+        window.addAnnotation = async function() {
+            const text = document.getElementById('new-annotation-text').value;
+            const detail = document.getElementById('new-annotation-detail').value;
+            if(!text) return alert("Digite a melhoria/anotação!");
+
+            const annRef = push(ref(db, `${ROOT}/annotations`));
+            await set(annRef, {
+                taskId: currentTaskId,
+                text: text,
+                detail: detail,
+                status: 'red',
+                createdBy: currentUser.displayName,
+                feedback: '' // Novo campo de feedback
+            });
+
+            document.getElementById('new-annotation-text').value = '';
+            document.getElementById('new-annotation-detail').value = '';
+        }
+
+        window.editAnnotation = async function(annId) {
+            const ann = allAnnotationsGlob[annId];
+            if(!ann) return;
+
+            const newText = prompt("Editar Melhoria/Anotação:", ann.text);
+            if(newText === null || newText.trim() === '') return; // Se cancelar ou deixar vazio
+
+            const newDetail = prompt("Editar Detalhes (Opcional):", ann.detail || "");
+            if(newDetail === null) return; // Se cancelar no segundo prompt
+
+            await update(ref(db, `${ROOT}/annotations/${annId}`), {
+                text: newText,
+                detail: newDetail
+            });
+        }
+
+        function renderAnnotations(annotations) {
+            const list = document.getElementById('annotations-list');
+            list.innerHTML = '';
+
+            for(let id in annotations) {
+                const ann = annotations[id];
+                
+                if (ann.status === 'pending_approval' && currentUser.role !== 'admin') continue;
+                if (ann.status === 'approved' && currentUser.role !== 'admin') continue;
+
+                let statusClass = ann.status === 'red' ? 'status-red' : 
+                                  ann.status === 'orange' ? 'status-orange' : 'status-green';
+                
+                let controlsHtml = '';
+                if(ann.status !== 'approved') {
+                    controlsHtml = `
+                        <div class="controls">
+                            <button style="background:#f44336;color:white" onclick="changeStatus('${id}', 'red')">Pendente</button>
+                            <button style="background:#ff9800;color:white" onclick="changeStatus('${id}', 'orange')">Em Andamento</button>
+                            <button style="background:#4CAF50;color:white" onclick="changeStatus('${id}', 'pending_approval')">Concluir (OK)</button>
+                        </div>
+                    `;
+                } else {
+                    controlsHtml = `<div style="color: green; font-weight: bold; margin-top: 5px;">✓ Aprovado e Concluído</div>`;
+                }
+
+                // Renderiza a caixinha de feedback se houver
+                let feedbackHtml = ann.feedback && ann.status !== 'approved' ? `
+                    <div class="feedback-box">
+                        <strong>Aviso (Admin):</strong> ${ann.feedback}
+                    </div>
+                ` : '';
+
+                list.innerHTML += `
+                    <div class="annotation ${statusClass}">
+                        <button class="btn-edit" onclick="editAnnotation('${id}')">✏️ Editar</button>
+                        <strong>${ann.text}</strong>
+                        ${ann.detail ? `<p style="font-size:12px; margin-top:5px; color:#555;">Detalhe: ${ann.detail}</p>` : ''}
+                        <div style="font-size: 11px; margin-top: 5px;">Adicionado por: ${ann.createdBy}</div>
+                        ${feedbackHtml}
+                        ${controlsHtml}
+                    </div>
+                `;
+            }
+        }
+
+        window.changeStatus = async function(annId, newStatus) {
+            const updateData = { status: newStatus };
+            if(newStatus === 'pending_approval') {
+                updateData.completedBy = currentUser.displayName;
+                // Quando manda pra aprovação, limpamos o feedback antigo (opcional, mas fica mais limpo)
+                updateData.feedback = ''; 
+            }
+            await update(ref(db, `${ROOT}/annotations/${annId}`), updateData);
+        }
+
+        // --- FUNÇÕES EXCLUSIVAS DO ADMIN ---
+        
+        window.rejectAnnotation = async function(annId) {
+            const reason = prompt("Descreva o que precisa ser ajustado ou melhorado para que você possa aprovar:");
+            if(reason === null) return; // O Admin clicou em cancelar
+            
+            await update(ref(db, `${ROOT}/annotations/${annId}`), {
+                status: 'orange', // Volta pra em andamento
+                feedback: reason
+            });
+        }
+
+        function renderApprovals(allAnnotations) {
+            const list = document.getElementById('approval-list');
+            list.innerHTML = '';
+            
+            for(let id in allAnnotations) {
+                const ann = allAnnotations[id];
+                if(ann.status === 'pending_approval') {
+                    // Busca o nome da tarefa
+                    let taskName = "Tarefa Desconhecida";
+                    if(allTasksGlob[ann.taskId]) {
+                        taskName = allTasksGlob[ann.taskId].title;
+                    }
+
+                    list.innerHTML += `
+                        <div class="annotation status-green">
+                            <div class="task-badge">📁 ${taskName}</div><br>
+                            <strong>${ann.text}</strong> <span class="badge">Aguardando Validação</span>
+                            ${ann.detail ? `<p style="font-size:12px; margin-top:5px; color:#555;">Detalhe: ${ann.detail}</p>` : ''}
+                            <p style="font-size:12px; margin-top:5px;">Marcado como OK por: <b>${ann.completedBy}</b></p>
+                            <div class="controls">
+                                <button class="btn-green" onclick="approveAnnotation('${id}')">Aprovar e Finalizar</button>
+                                <button style="background:#f44336;color:white" onclick="rejectAnnotation('${id}')">Rejeitar (Voltar p/ Andamento)</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            if(list.innerHTML === '') list.innerHTML = '<p style="font-size:13px; color:#666;">Tudo em dia.</p>';
+        }
+
+        window.approveAnnotation = async function(annId) {
+            await update(ref(db, `${ROOT}/annotations/${annId}`), { 
+                status: 'approved',
+                approvedBy: currentUser.displayName,
+                feedback: '' // Limpa o feedback para concluir limpo
+            });
+        }
+    </script>
+</body>
+</html>
